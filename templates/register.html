@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register – PlaceTrack</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/MaterialDesign-Webfont/7.2.96/css/materialdesignicons.min.css"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'DM Sans', sans-serif; background: #080c14; color: #cbd5e1; min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; padding: 24px; }
+    .card { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); border-radius: 22px; width: 100%; max-width: 500px; overflow: hidden; }
+    .input { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #e2e8f0; border-radius: 10px; padding: 10px 14px; font-size: .85rem; width: 100%; transition: border-color .18s, box-shadow .18s; font-family: inherit; box-sizing: border-box; }
+    .input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.2); }
+    .input option { background: #0d1117; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .label { display: block; font-size: .73rem; font-weight: 600; color: #64748b; margin-bottom: 6px; letter-spacing: .02em; }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border-radius: 12px; font-size: .9rem; font-weight: 700; cursor: pointer; border: none; background: linear-gradient(135deg, #4338ca, #6366f1); color: #fff; transition: all .2s; font-family: inherit; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(99,102,241,.4); }
+    .flash-error { background: rgba(244,63,94,.12); border: 1px solid rgba(251,113,133,.25); color: #fb7185; border-radius: 10px; padding: 11px 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: .83rem; }
+    .flash-info  { background: rgba(99,102,241,.12); border: 1px solid rgba(129,140,248,.25); color: #a5b4fc; border-radius: 10px; padding: 11px 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: .83rem; }
+    .flash-success { background: rgba(16,185,129,.12); border: 1px solid rgba(52,211,153,.25); color: #34d399; border-radius: 10px; padding: 11px 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: .83rem; }
+    .divider { border: none; border-top: 1px solid rgba(255,255,255,.07); margin: 20px 0; }
+    .section-label { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #334155; margin-bottom: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .step-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(99,102,241,.2); color: #818cf8; font-size: .7rem; font-weight: 800; flex-shrink: 0; }
+    .profile-section { background: rgba(99,102,241,.06); border: 1px solid rgba(99,102,241,.15); border-radius: 14px; padding: 18px; margin-top: 4px; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    .card { animation: fadeIn .35s ease; }
+    .bg-orb { position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: -1; }
+  </style>
+</head>
+<body>
+  <div class="bg-orb" style="width:400px;height:400px;background:rgba(99,102,241,.07);top:-120px;left:-120px"></div>
+  <div class="bg-orb" style="width:300px;height:300px;background:rgba(52,211,153,.05);bottom:-80px;right:-80px"></div>
+
+  <div class="card">
+    <!-- Header -->
+    <div style="padding:28px 30px 0">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px">
+        <div style="width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#4338ca,#6366f1);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(99,102,241,.4)">
+          <i class="mdi mdi-school" style="color:#fff;font-size:1.3rem"></i>
+        </div>
+        <div>
+          <div style="font-size:1.2rem;font-weight:800;color:#f1f5f9">PlaceTrack</div>
+          <div style="font-size:.7rem;color:#475569">Campus Placement System</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:22px">
+        <div style="font-size:1.3rem;font-weight:800;color:#f1f5f9">Create Your Account 🎓</div>
+        <div style="font-size:.82rem;color:#475569;margin-top:4px">
+          Students register here directly — no admin needed
+        </div>
+      </div>
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="flash-{{ cat }}">
+            <i class="mdi {% if cat=='error' %}mdi-alert-circle{% elif cat=='info' %}mdi-information{% else %}mdi-check-circle{% endif %}"></i>
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+    </div>
+
+    <!-- Form -->
+    <form method="POST" style="padding:0 30px 28px;display:flex;flex-direction:column;gap:0" id="regForm">
+
+      <!-- Step 1: Account -->
+      <div style="margin-bottom:18px">
+        <div class="section-label" style="display:flex;align-items:center;gap:8px">
+          <span class="step-badge">1</span> Account Details
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <label class="label">Roll Number *</label>
+            <input name="roll_no" required value="{{ form.get('roll_no','') }}"
+                   placeholder="e.g. 22CS001" class="input mono"
+                   oninput="this.value=this.value.toUpperCase()"
+                   onblur="checkRollNo(this.value)"/>
+            <div id="rollHint" style="font-size:.72rem;margin-top:5px;color:#475569"></div>
+          </div>
+          <div class="grid2">
+            <div>
+              <label class="label">Username *</label>
+              <input name="username" required value="{{ form.get('username','') }}" placeholder="your_username" class="input mono"/>
+            </div>
+            <div>
+              <label class="label">Email *</label>
+              <input name="email" type="email" required value="{{ form.get('email','') }}" placeholder="you@college.edu" class="input"/>
+            </div>
+          </div>
+          <div class="grid2">
+            <div>
+              <label class="label">Password *</label>
+              <input name="password" type="password" required placeholder="Min 6 characters" class="input"/>
+            </div>
+            <div>
+              <label class="label">Confirm Password *</label>
+              <input name="confirm" type="password" required placeholder="Re-enter password" class="input"/>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider"/>
+
+      <!-- Step 2: Profile (shown if roll not pre-registered) -->
+      <div id="profileSection" style="margin-bottom:18px;display:{% if need_profile %}block{% else %}none{% endif %}">
+        <div class="profile-section">
+          <div class="section-label" style="display:flex;align-items:center;gap:8px;color:#818cf8">
+            <span class="step-badge">2</span> Your Profile
+            <span style="font-size:.68rem;color:#475569;font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px">— Your roll number isn't pre-registered, so fill your details</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <label class="label">Full Name *</label>
+              <input name="name" value="{{ form.get('name','') }}" placeholder="e.g. Arjun Sharma" class="input" id="nameField"/>
+            </div>
+            <div class="grid2">
+              <div>
+                <label class="label">Branch *</label>
+                <select name="branch" class="input" id="branchField">
+                  <option value="">Select Branch</option>
+                  {% for b in ['CSE','ECE','ME','CE','EEE','IT','AIDS','AIML'] %}
+                    <option value="{{ b }}" {% if form.get('branch')==b %}selected{% endif %}>{{ b }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label class="label">CGPA *</label>
+                <input name="cgpa" type="number" step="0.01" min="0" max="10"
+                       value="{{ form.get('cgpa','') }}" placeholder="e.g. 8.5" class="input mono" id="cgpaField"/>
+              </div>
+            </div>
+            <div>
+              <label class="label">Phone *</label>
+              <input name="phone" value="{{ form.get('phone','') }}" placeholder="+91 9876543210" class="input mono" id="phoneField"/>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn" style="margin-top:6px">
+        <i class="mdi mdi-account-check" style="font-size:1.1rem"></i> Create My Account
+      </button>
+
+      <div style="text-align:center;margin-top:16px;font-size:.82rem;color:#475569">
+        Already have an account?
+        <a href="{{ url_for('login') }}" style="color:#818cf8;font-weight:600;text-decoration:none">Sign In</a>
+      </div>
+
+    </form>
+  </div>
+
+<script>
+// Check if roll number is pre-registered (live hint)
+async function checkRollNo(val) {
+  const hint = document.getElementById('rollHint');
+  const profileSec = document.getElementById('profileSection');
+  if (!val || val.length < 3) { hint.textContent = ''; return; }
+
+  hint.innerHTML = '<span style="color:#475569">Checking…</span>';
+  try {
+    const r = await fetch(`/check-roll?roll_no=${encodeURIComponent(val)}`);
+    const d = await r.json();
+    if (d.exists) {
+      hint.innerHTML = `<span style="color:#34d399"><i class="mdi mdi-check-circle"></i> Found: <b>${d.name}</b> (${d.branch}) — your info will be auto-filled!</span>`;
+      profileSec.style.display = 'none';
+      // Remove required from profile fields
+      ['nameField','branchField','cgpaField','phoneField'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.required = false;
+      });
+    } else if (d.has_account) {
+      hint.innerHTML = `<span style="color:#fb7185"><i class="mdi mdi-alert-circle"></i> This roll number already has an account. <a href="/login" style="color:#fb7185;font-weight:700">Login instead</a></span>`;
+      profileSec.style.display = 'none';
+    } else {
+      hint.innerHTML = `<span style="color:#fbbf24"><i class="mdi mdi-information"></i> Roll number not pre-registered — please fill your profile details below.</span>`;
+      profileSec.style.display = 'block';
+      ['nameField','cgpaField','phoneField'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.required = true;
+      });
+      document.getElementById('branchField').required = true;
+    }
+  } catch(e) {
+    hint.textContent = '';
+  }
+}
+
+// If need_profile=true on load, mark fields required
+{% if need_profile %}
+['nameField','cgpaField','phoneField'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.required = true;
+});
+document.getElementById('branchField').required = true;
+{% endif %}
+</script>
+</body>
+</html>

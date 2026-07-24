@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}My Profile – PlaceTrack{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_sub %}{{ student['name'] }} · {{ student['roll_no'] }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('edit_my_profile') }}" class="btn btn-primary btn-sm">
+    <i class="mdi mdi-pencil-outline"></i> Edit My Profile
+  </a>
+  <a href="{{ url_for('export_pdf', sid=student['id']) }}" class="btn btn-ghost btn-sm">
+    <i class="mdi mdi-file-pdf-box" style="color:#fb7185"></i> Download PDF
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<!-- STATUS BANNER -->
+<div class="glass-md fade-up" style="border-radius:16px;padding:20px 26px;margin-bottom:22px;
+  background:{% if student['status']=='Placed' %}rgba(52,211,153,.08){% elif student['status']=='Rejected' %}rgba(244,63,94,.08){% else %}rgba(251,191,36,.08){% endif %};
+  border-color:{% if student['status']=='Placed' %}rgba(52,211,153,.25){% elif student['status']=='Rejected' %}rgba(251,113,133,.25){% else %}rgba(251,191,36,.25){% endif %}">
+  <div style="display:flex;align-items:center;gap:16px">
+    <div style="font-size:2rem">
+      {% if student['status']=='Placed' %}🎉{% elif student['status']=='Rejected' %}😔{% else %}⏳{% endif %}
+    </div>
+    <div>
+      <div style="font-size:1rem;font-weight:800;color:#f1f5f9">
+        {% if student['status']=='Placed' %}
+          Congratulations! You are placed at {{ student['company'] }}
+        {% elif student['status']=='Rejected' %}
+          Placement status: Not selected yet. Keep trying!
+        {% else %}
+          Your placement is pending. Stay prepared!
+        {% endif %}
+      </div>
+      {% if student['package'] %}
+      <div style="font-size:.82rem;color:#64748b;margin-top:3px">
+        Package offered: <span style="color:#34d399;font-weight:700">{{ student['package'] }} LPA</span>
+      </div>
+      {% endif %}
+    </div>
+    <span class="badge badge-{{ student['status']|lower }}" style="margin-left:auto;font-size:.82rem;padding:5px 14px">
+      {{ student['status'] }}
+    </span>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1.7fr;gap:20px;align-items:start">
+
+  <!-- LEFT: Personal info -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <div class="glass-md fade-up" style="border-radius:18px;padding:24px;text-align:center">
+      <div class="avatar" style="width:70px;height:70px;font-size:1.7rem;border-radius:20px;margin:0 auto 14px">
+        {{ student['name'][0].upper() }}
+      </div>
+      <div style="font-size:1.05rem;font-weight:800;color:#f1f5f9">{{ student['name'] }}</div>
+      <div style="font-size:.78rem;color:#475569;margin-top:3px" class="mono">{{ student['roll_no'] }}</div>
+
+      <div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <span style="background:rgba(255,255,255,.05);padding:4px 12px;border-radius:8px;font-size:.76rem;color:#94a3b8">{{ student['branch'] }}</span>
+        <span style="background:rgba({% if student['cgpa']>=8 %}52,211,153{% elif student['cgpa']>=6 %}251,191,36{% else %}251,113,133{% endif %},.15);padding:4px 12px;border-radius:8px;font-size:.76rem;font-weight:700;
+          color:{% if student['cgpa']>=8 %}#34d399{% elif student['cgpa']>=6 %}#fbbf24{% else %}#fb7185{% endif %}">
+          {{ student['cgpa'] }} CGPA
+        </span>
+      </div>
+    </div>
+
+    <div class="glass-md fade-up" style="border-radius:18px;padding:20px">
+      <div class="section-title">Contact Info</div>
+      {% macro row(icon, label, val) %}
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+        <i class="mdi {{ icon }}" style="color:#475569;font-size:1rem;margin-top:2px;width:16px;text-align:center"></i>
+        <div>
+          <div style="font-size:.67rem;color:#334155;font-weight:600;text-transform:uppercase;letter-spacing:.05em">{{ label }}</div>
+          <div style="font-size:.83rem;color:#e2e8f0;margin-top:2px">{{ val or '—' }}</div>
+        </div>
+      </div>
+      {% endmacro %}
+      {{ row('mdi-email-outline', 'Email', student['email']) }}
+      {{ row('mdi-phone-outline', 'Phone', student['phone']) }}
+      {{ row('mdi-domain', 'Company', student['company']) }}
+      {{ row('mdi-currency-inr', 'Package', (student['package']|string+' LPA') if student['package'] else None) }}
+
+      {% if student['resume_filename'] %}
+      <div style="margin-top:12px">
+        <a href="{{ url_for('static', filename='uploads/resumes/'+student['resume_filename']) }}" target="_blank" class="btn btn-success" style="width:100%;justify-content:center">
+          <i class="mdi mdi-file-pdf-box"></i> View My Resume
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- RIGHT: Details + Drives -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    {% if student['skills'] %}
+    <div class="glass-md fade-up" style="border-radius:18px;padding:22px">
+      <div class="section-title">My Skills</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        {% for sk in student['skills'].split(',') %}
+          <span style="background:rgba(99,102,241,.15);color:#a5b4fc;padding:4px 13px;border-radius:8px;font-size:.78rem;font-weight:500;border:1px solid rgba(99,102,241,.25)">
+            {{ sk.strip() }}
+          </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if student['projects'] %}
+    <div class="glass-md fade-up" style="border-radius:18px;padding:22px">
+      <div class="section-title">Projects</div>
+      <div style="font-size:.84rem;color:#94a3b8;line-height:1.7;white-space:pre-line">{{ student['projects'] }}</div>
+    </div>
+    {% endif %}
+
+    {% if student['internships'] %}
+    <div class="glass-md fade-up" style="border-radius:18px;padding:22px">
+      <div class="section-title">Internships</div>
+      <div style="font-size:.84rem;color:#94a3b8;line-height:1.7;white-space:pre-line">{{ student['internships'] }}</div>
+    </div>
+    {% endif %}
+
+    <!-- My Drive History -->
+    <div class="glass-md card fade-up" style="border-radius:18px">
+      <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)">
+        <div style="font-size:.82rem;font-weight:700;color:#e2e8f0">My Drive Applications ({{ registrations|length }})</div>
+      </div>
+      {% if registrations %}
+      <table class="tbl">
+        <thead><tr><th>Company</th><th>Drive</th><th>Date</th><th>Round Status</th></tr></thead>
+        <tbody>
+          {% for r in registrations %}
+          <tr>
+            <td style="font-weight:600;color:#e2e8f0;font-size:.84rem">{{ r['company_name'] }}</td>
+            <td style="font-size:.78rem;color:#94a3b8">{{ r['drive_title'] }}</td>
+            <td style="font-size:.74rem;color:#475569" class="mono">{{ r['drive_date'] }}</td>
+            <td>
+              <span style="padding:3px 10px;border-radius:6px;font-size:.72rem;font-weight:600;
+                {% if r['round_status']=='Selected' %}background:rgba(52,211,153,.15);color:#34d399
+                {% elif r['round_status']=='Rejected' %}background:rgba(244,63,94,.15);color:#fb7185
+                {% else %}background:rgba(99,102,241,.15);color:#818cf8{% endif %}">
+                {{ r['round_status'] or 'Registered' }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:28px;text-align:center;color:#334155;font-size:.82rem">
+        <i class="mdi mdi-calendar-blank" style="font-size:1.8rem;display:block;margin-bottom:8px;color:#1e293b"></i>
+        You haven't been registered for any drive yet.<br>Check upcoming drives below.
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Eligible Upcoming Drives -->
+    <div class="glass-md card fade-up" style="border-radius:18px">
+      <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between">
+        <div style="font-size:.82rem;font-weight:700;color:#e2e8f0">Drives You Can Apply For</div>
+        <span style="font-size:.72rem;color:#475569">Min CGPA met · Not yet registered</span>
+      </div>
+      {% if upcoming_drives %}
+        {% for d in upcoming_drives %}
+        <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.04)">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+            <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0">
+              <div style="width:40px;height:40px;border-radius:10px;background:rgba(99,102,241,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <i class="mdi mdi-office-building" style="color:#818cf8;font-size:1.1rem"></i>
+              </div>
+              <div style="min-width:0">
+                <div style="font-size:.88rem;font-weight:700;color:#e2e8f0">{{ d['company_name'] }}</div>
+                <div style="font-size:.76rem;color:#64748b;margin-top:2px">{{ d['title'] }}</div>
+                <div style="display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap">
+                  <span style="font-size:.72rem;color:#60a5fa;font-family:monospace">
+                    <i class="mdi mdi-calendar"></i> {{ d['drive_date'] }}
+                  </span>
+                  {% if d['package_offered'] %}
+                  <span style="font-size:.72rem;color:#34d399;font-weight:700">
+                    <i class="mdi mdi-currency-inr"></i> {{ d['package_offered'] }} LPA
+                  </span>
+                  {% endif %}
+                  {% if d['venue'] %}
+                  <span style="font-size:.72rem;color:#64748b">
+                    <i class="mdi mdi-map-marker-outline"></i> {{ d['venue'] }}
+                  </span>
+                  {% endif %}
+                  {% if d['roles'] %}
+                  <span style="font-size:.72rem;color:#a78bfa">
+                    <i class="mdi mdi-briefcase-outline"></i> {{ d['roles'] }}
+                  </span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            <!-- REGISTER BUTTON -->
+            <form method="POST" action="{{ url_for('self_register_drive', did=d['id']) }}"
+                  onsubmit="return confirm(this.dataset.msg)"
+                  data-msg="Register for {{ d['company_name'] }} — {{ d['title'] }}?">
+              <button type="submit" class="btn btn-success btn-sm" style="flex-shrink:0;white-space:nowrap">
+                <i class="mdi mdi-check-circle-outline"></i> Register
+              </button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="padding:32px;text-align:center;color:#334155">
+          <i class="mdi mdi-calendar-check" style="font-size:2rem;display:block;margin-bottom:8px;color:#1e293b"></i>
+          <div style="font-size:.84rem">No upcoming drives available for your profile right now.</div>
+          <div style="font-size:.74rem;color:#1e293b;margin-top:4px">Check back later or contact your TPO.</div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Companies -->
+    <div class="glass-md card fade-up" style="border-radius:18px">
+      <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)">
+        <div style="font-size:.82rem;font-weight:700;color:#e2e8f0">Companies Visiting Campus</div>
+      </div>
+      {% for c in companies %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-bottom:1px solid rgba(255,255,255,.04)">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:36px;height:36px;border-radius:9px;background:rgba(99,102,241,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <i class="mdi mdi-domain" style="color:#818cf8;font-size:1rem"></i>
+          </div>
+          <div>
+            <div style="font-size:.84rem;font-weight:600;color:#e2e8f0">{{ c['name'] }}</div>
+            <div style="font-size:.72rem;color:#475569">{{ c['type'] }} · Min CGPA: <span style="color:{% if student['cgpa'] >= c['min_cgpa'] %}#34d399{% else %}#fb7185{% endif %}">{{ c['min_cgpa'] }}</span></div>
+          </div>
+        </div>
+        {% if student['cgpa'] >= c['min_cgpa'] and student['status'] != 'Placed' %}
+          <span class="badge" style="background:rgba(52,211,153,.12);color:#34d399;border:1px solid rgba(52,211,153,.25)">
+            <i class="mdi mdi-check"></i> Eligible
+          </span>
+        {% elif student['status'] == 'Placed' %}
+          <span class="badge" style="background:rgba(99,102,241,.12);color:#818cf8;border:1px solid rgba(99,102,241,.25)">Already Placed</span>
+        {% else %}
+          <span class="badge" style="background:rgba(244,63,94,.12);color:#fb7185;border:1px solid rgba(251,113,133,.25)">
+            Need {{ c['min_cgpa'] }} CGPA
+          </span>
+        {% endif %}
+      </div>
+      {% else %}
+      <div style="padding:28px;text-align:center;color:#334155;font-size:.82rem">No companies registered yet</div>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

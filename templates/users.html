@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Users – PlaceTrack{% endblock %}
+{% block page_title %}Users & Roles{% endblock %}
+{% block page_sub %}Manage system access{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('add_user') }}" class="btn btn-primary btn-sm"><i class="mdi mdi-plus"></i> Add User</a>
+{% endblock %}
+
+{% block content %}
+<div class="glass-md card fade-up" style="border-radius:18px">
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>User</th><th>Role</th><th>Email</th><th>Linked Student</th><th>Created</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar" style="width:32px;height:32px;font-size:.75rem;border-radius:8px">{{ u['username'][0].upper() }}</div>
+              <span style="font-weight:600;color:#e2e8f0;font-size:.84rem">{{ u['username'] }}</span>
+            </div>
+          </td>
+          <td>
+            <span style="padding:3px 10px;border-radius:6px;font-size:.72rem;font-weight:600;
+              {% if u['role']=='admin' %}background:rgba(244,63,94,.15);color:#fb7185{% elif u['role']=='tpo' %}background:rgba(99,102,241,.15);color:#818cf8{% else %}background:rgba(52,211,153,.12);color:#34d399{% endif %}">
+              {{ u['role'].upper() }}
+            </span>
+          </td>
+          <td style="font-size:.8rem;color:#64748b">{{ u['email'] or '—' }}</td>
+          <td style="font-size:.8rem">
+            {% if u['student_name'] %}
+              <div style="color:#e2e8f0;font-weight:600">{{ u['student_name'] }}</div>
+              <div style="color:#475569;font-size:.72rem" class="mono">{{ u['student_roll'] }}</div>
+            {% else %}
+              <span style="color:#334155">—</span>
+            {% endif %}
+          </td>
+          <td style="font-size:.75rem;color:#334155">{{ u['created_at'][:10] if u['created_at'] else '—' }}</td>
+          <td>
+            {% if u['id'] != session.get('user_id') %}
+            <form method="POST" action="{{ url_for('delete_user', uid=u['id']) }}" onsubmit="return confirm('Delete {{ u['username'] }}?')">
+              <button type="submit" class="btn btn-danger btn-sm"><i class="mdi mdi-trash-can-outline"></i> Delete</button>
+            </form>
+            {% else %}
+            <span style="font-size:.76rem;color:#334155">You</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

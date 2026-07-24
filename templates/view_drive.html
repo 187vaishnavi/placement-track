@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ drive['company_name'] }} Drive – PlaceTrack{% endblock %}
+{% block page_title %}{{ drive['company_name'] }}{% endblock %}
+{% block page_sub %}{{ drive['title'] }} · {{ drive['drive_date'] }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('edit_drive', did=drive['id']) }}" class="btn btn-primary btn-sm"><i class="mdi mdi-pencil-outline"></i> Edit Drive</a>
+{% endblock %}
+
+{% block content %}
+<!-- Drive Info -->
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-bottom:22px">
+  {% macro dstat(icon,label,val,color='#818cf8') %}
+  <div class="glass-md fade-up" style="border-radius:14px;padding:16px">
+    <i class="mdi {{ icon }}" style="color:{{ color }};font-size:1.2rem"></i>
+    <div style="font-size:1.1rem;font-weight:800;color:#f1f5f9;margin:6px 0 2px">{{ val or '—' }}</div>
+    <div style="font-size:.72rem;color:#475569">{{ label }}</div>
+  </div>
+  {% endmacro %}
+  {{ dstat('mdi-calendar-check','Drive Date', drive['drive_date'], '#60a5fa') }}
+  {{ dstat('mdi-map-marker-outline','Venue', drive['venue'] or 'TBD', '#f472b6') }}
+  {{ dstat('mdi-currency-inr','Package', (drive['package_offered']|string+' LPA') if drive['package_offered'] else None, '#34d399') }}
+  {{ dstat('mdi-account-check','Registered', registrations|length, '#fbbf24') }}
+</div>
+
+{% if drive['roles'] %}
+<div class="glass-md fade-up" style="border-radius:14px;padding:16px 20px;margin-bottom:22px;display:flex;align-items:center;gap:12px">
+  <i class="mdi mdi-briefcase-outline" style="color:#818cf8;font-size:1.1rem"></i>
+  <div>
+    <div style="font-size:.68rem;color:#334155;font-weight:600;text-transform:uppercase;letter-spacing:.05em">Roles Offered</div>
+    <div style="font-size:.84rem;color:#e2e8f0;margin-top:2px">{{ drive['roles'] }}</div>
+  </div>
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+  <!-- Registered Students -->
+  <div class="glass-md card fade-up" style="border-radius:18px">
+    <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div style="font-size:.82rem;font-weight:700;color:#e2e8f0">Registered Students ({{ registrations|length }})</div>
+    </div>
+    {% if registrations %}
+    <table class="tbl">
+      <thead><tr><th>Student</th><th>CGPA</th><th>Round</th><th>Update</th></tr></thead>
+      <tbody>
+        {% for r in registrations %}
+        <tr>
+          <td>
+            <div style="font-weight:600;color:#e2e8f0;font-size:.83rem">{{ r['name'] }}</div>
+            <div style="font-size:.72rem;color:#475569" class="mono">{{ r['roll_no'] }}</div>
+          </td>
+          <td style="font-weight:700;font-size:.84rem;color:{% if r['cgpa']>=8 %}#34d399{% elif r['cgpa']>=6 %}#fbbf24{% else %}#fb7185{% endif %}">{{ r['cgpa'] }}</td>
+          <td>
+            <span style="background:rgba(99,102,241,.15);color:#a5b4fc;padding:2px 8px;border-radius:6px;font-size:.72rem">
+              {{ r['round_status'] or 'Registered' }}
+            </span>
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('update_round', reg_id=r['id']) }}" style="display:flex;gap:4px">
+              <input name="drive_id" type="hidden" value="{{ drive['id'] }}"/>
+              <select name="round_status" class="input" style="padding:3px 6px;font-size:.72rem;min-width:0;width:120px">
+                {% for s in ['Registered','Aptitude','Technical','HR','Selected','Rejected'] %}
+                  <option {% if r['round_status']==s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm" style="padding:4px 8px"><i class="mdi mdi-check"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:28px;text-align:center;color:#334155;font-size:.82rem">No students registered yet</div>
+    {% endif %}
+  </div>
+
+  <!-- Eligible Students -->
+  <div class="glass-md card fade-up" style="border-radius:18px">
+    <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div style="font-size:.82rem;font-weight:700;color:#e2e8f0">Eligible Students — min CGPA {{ drive['min_cgpa'] }} ({{ eligible|length }})</div>
+    </div>
+    {% if eligible %}
+    <div style="max-height:420px;overflow-y:auto">
+      {% for s in eligible %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid rgba(255,255,255,.03)">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="avatar" style="width:32px;height:32px;font-size:.78rem;border-radius:8px">{{ s['name'][0].upper() }}</div>
+          <div>
+            <div style="font-size:.82rem;font-weight:600;color:#e2e8f0">{{ s['name'] }}</div>
+            <div style="font-size:.7rem;color:#475569">{{ s['branch'] }} · {{ s['cgpa'] }} CGPA</div>
+          </div>
+        </div>
+        {% if session.get('role') in ('admin','tpo') %}
+        <form method="POST" action="{{ url_for('register_student_drive', did=drive['id'], sid=s['id']) }}">
+          <button type="submit" class="btn btn-success btn-sm" style="padding:4px 10px">
+            <i class="mdi mdi-plus"></i> Add
+          </button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="padding:28px;text-align:center;color:#334155;font-size:.82rem">All eligible students registered!</div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

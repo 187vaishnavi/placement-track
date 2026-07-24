@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Edit Drive – PlaceTrack{% endblock %}
+{% block page_title %}Edit Drive{% endblock %}
+{% block page_sub %}Update drive details{% endblock %}
+
+{% block content %}
+<div style="max-width:620px;margin:0 auto">
+<form method="POST" class="glass-md fade-up" style="border-radius:18px;overflow:hidden">
+  <div style="padding:20px 26px;border-bottom:1px solid rgba(255,255,255,.06)">
+    <div style="font-weight:700;color:#e2e8f0">Edit Placement Drive</div>
+  </div>
+
+  <div style="padding:26px;display:flex;flex-direction:column;gap:16px">
+    <div class="form-grid form-grid-2">
+      <div>
+        <label class="label">Company *</label>
+        <select name="company_id" required class="input">
+          {% for c in companies %}<option value="{{ c['id'] }}" {% if drive['company_id']==c['id'] %}selected{% endif %}>{{ c['name'] }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label class="label">Drive Title *</label><input name="title" required value="{{ drive['title'] }}" class="input"/></div>
+      <div><label class="label">Drive Date *</label><input name="drive_date" type="date" required value="{{ drive['drive_date'] }}" class="input mono"/></div>
+      <div><label class="label">Venue</label><input name="venue" value="{{ drive['venue'] or '' }}" class="input"/></div>
+      <div><label class="label">Package Offered (LPA)</label><input name="package_offered" type="number" step="0.01" value="{{ drive['package_offered'] or '' }}" class="input mono"/></div>
+      <div>
+        <label class="label">Status</label>
+        <select name="status" class="input">
+          {% for s in ['Upcoming','Completed','Cancelled'] %}<option {% if drive['status']==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div><label class="label">Roles Offered</label><input name="roles" value="{{ drive['roles'] or '' }}" class="input"/></div>
+    <div><label class="label">Description</label><textarea name="description" class="input" style="min-height:80px">{{ drive['description'] or '' }}</textarea></div>
+  </div>
+
+  <div style="padding:18px 26px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:10px">
+    <button type="submit" class="btn btn-primary"><i class="mdi mdi-content-save-outline"></i> Update Drive</button>
+    <a href="{{ url_for('drives') }}" class="btn btn-ghost"><i class="mdi mdi-arrow-left"></i> Cancel</a>
+  </div>
+</form>
+</div>
+{% endblock %}

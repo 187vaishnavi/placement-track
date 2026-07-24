@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}PlaceTrack{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/MaterialDesign-Webfont/7.2.96/css/materialdesignicons.min.css"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;}
+    body{font-family:'DM Sans',sans-serif;background:#080c14;color:#cbd5e1;margin:0;}
+    .glass{background:rgba(255,255,255,0.03);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.07);}
+    .glass-md{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);}
+    .sidebar{width:240px;min-height:100vh;background:linear-gradient(180deg,#0d1117 0%,#0a0f1a 100%);border-right:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:40;}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:10px;font-size:.84rem;font-weight:500;color:#64748b;transition:all .18s;margin:1px 0;cursor:pointer;text-decoration:none;border-left:2px solid transparent;}
+    .nav-item:hover{background:rgba(99,102,241,.1);color:#a5b4fc;border-left-color:rgba(99,102,241,.4);}
+    .nav-item.active{background:rgba(99,102,241,.15);color:#818cf8;border-left-color:#6366f1;}
+    .nav-item i{font-size:1.1rem;width:18px;text-align:center;}
+    .nav-group{padding:12px 12px 4px;font-size:.65rem;font-weight:700;letter-spacing:.1em;color:#334155;text-transform:uppercase;}
+    .main{margin-left:240px;min-height:100vh;}
+    .topbar{background:rgba(8,12,20,.9);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,0.05);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30;}
+    .stat-card{border-radius:16px;padding:20px;transition:transform .2s;}
+    .stat-card:hover{transform:translateY(-2px);}
+    .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:600;}
+    .badge-placed{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(52,211,153,.25);}
+    .badge-pending{background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(251,191,36,.25);}
+    .badge-rejected{background:rgba(244,63,94,.15);color:#fb7185;border:1px solid rgba(251,113,133,.25);}
+    .badge-upcoming{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(96,165,250,.25);}
+    .badge-completed{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(52,211,153,.25);}
+    .badge-cancelled{background:rgba(244,63,94,.15);color:#fb7185;border:1px solid rgba(251,113,133,.25);}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:10px;font-size:.83rem;font-weight:600;cursor:pointer;transition:all .18s;border:none;text-decoration:none;}
+    .btn-primary{background:linear-gradient(135deg,#4338ca,#6366f1);color:#fff;}
+    .btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(99,102,241,.35);}
+    .btn-ghost{background:rgba(255,255,255,.05);color:#94a3b8;border:1px solid rgba(255,255,255,.08);}
+    .btn-ghost:hover{background:rgba(255,255,255,.09);color:#e2e8f0;}
+    .btn-danger{background:rgba(244,63,94,.1);color:#fb7185;border:1px solid rgba(251,113,133,.2);}
+    .btn-danger:hover{background:rgba(244,63,94,.2);}
+    .btn-success{background:rgba(16,185,129,.12);color:#34d399;border:1px solid rgba(52,211,153,.2);}
+    .btn-success:hover{background:rgba(16,185,129,.22);}
+    .btn-sm{padding:6px 12px;font-size:.76rem;}
+    .input{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#e2e8f0;border-radius:10px;padding:9px 14px;font-size:.84rem;width:100%;transition:border-color .18s,box-shadow .18s;font-family:inherit;}
+    .input:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.18);}
+    .input option{background:#0d1117;}
+    select.input{cursor:pointer;}
+    textarea.input{resize:vertical;min-height:80px;}
+    .label{display:block;font-size:.75rem;font-weight:600;color:#64748b;margin-bottom:6px;letter-spacing:.02em;}
+    .form-grid{display:grid;gap:18px;}
+    .form-grid-2{grid-template-columns:repeat(2,1fr);}
+    .tbl{width:100%;border-collapse:collapse;font-size:.84rem;}
+    .tbl th{padding:10px 16px;text-align:left;font-size:.69rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;border-bottom:1px solid rgba(255,255,255,.06);}
+    .tbl td{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.04);}
+    .tbl tbody tr{transition:background .12s;}
+    .tbl tbody tr:hover{background:rgba(99,102,241,.05);}
+    .card{border-radius:16px;overflow:hidden;}
+    .section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px;}
+    .flash-success{background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.25);color:#34d399;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+    .flash-error{background:rgba(244,63,94,.12);border:1px solid rgba(251,113,133,.25);color:#fb7185;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+    .avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#4338ca,#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.85rem;flex-shrink:0;}
+    .progress-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden;}
+    .progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#4338ca,#34d399);transition:width .6s ease;}
+    .page-content{padding:28px;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    .fade-up{animation:fadeUp .35s ease forwards;}
+    ::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:#080c14;} ::-webkit-scrollbar-thumb{background:#1e293b;border-radius:4px;}
+    .mono{font-family:'JetBrains Mono',monospace;}
+    @media(max-width:768px){.sidebar{transform:translateX(-100%)}.main{margin-left:0}}
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div style="padding:20px 16px 16px;border-bottom:1px solid rgba(255,255,255,.06)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#4338ca,#6366f1);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(99,102,241,.4)">
+        <i class="mdi mdi-school" style="color:#fff;font-size:1.2rem"></i>
+      </div>
+      <div>
+        <div style="font-weight:800;font-size:.95rem;color:#e2e8f0;line-height:1.1">PlaceTrack</div>
+        <div style="font-size:.67rem;color:#475569">Campus Placement v2</div>
+      </div>
+    </div>
+  </div>
+
+  <nav style="flex:1;padding:12px 10px;overflow-y:auto">
+    {% if session.get('role') == 'student' %}
+      <!-- STUDENT SIDEBAR -->
+      <div class="nav-group">My Account</div>
+      <a href="{{ url_for('my_profile') }}" class="nav-item {% if request.endpoint=='my_profile' %}active{% endif %}">
+        <i class="mdi mdi-account-circle-outline"></i> My Profile
+      </a>
+      <div class="nav-group" style="margin-top:8px">Placement</div>
+      <a href="{{ url_for('drives') }}" class="nav-item {% if 'drive' in (request.endpoint or '') %}active{% endif %}">
+        <i class="mdi mdi-calendar-check-outline"></i> Placement Drives
+      </a>
+      <a href="{{ url_for('companies') }}" class="nav-item {% if 'compan' in (request.endpoint or '') %}active{% endif %}">
+        <i class="mdi mdi-office-building-outline"></i> Companies
+      </a>
+
+    {% else %}
+      <!-- ADMIN / TPO SIDEBAR -->
+      <div class="nav-group">Main</div>
+      <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+        <i class="mdi mdi-view-dashboard-outline"></i> Dashboard
+      </a>
+      <a href="{{ url_for('students') }}" class="nav-item {% if 'student' in (request.endpoint or '') and request.endpoint != 'my_profile' %}active{% endif %}">
+        <i class="mdi mdi-account-group-outline"></i> Students
+      </a>
+      <a href="{{ url_for('companies') }}" class="nav-item {% if 'compan' in (request.endpoint or '') %}active{% endif %}">
+        <i class="mdi mdi-office-building-outline"></i> Companies
+      </a>
+      <a href="{{ url_for('drives') }}" class="nav-item {% if 'drive' in (request.endpoint or '') %}active{% endif %}">
+        <i class="mdi mdi-calendar-check-outline"></i> Drives
+      </a>
+      <a href="{{ url_for('analytics') }}" class="nav-item {% if request.endpoint=='analytics' %}active{% endif %}">
+        <i class="mdi mdi-chart-bar"></i> Analytics
+      </a>
+
+      {% if session.get('role') == 'admin' %}
+      <div class="nav-group" style="margin-top:8px">Admin</div>
+      <a href="{{ url_for('users') }}" class="nav-item {% if 'user' in (request.endpoint or '') %}active{% endif %}">
+        <i class="mdi mdi-shield-account-outline"></i> Users & Roles
+      </a>
+      {% endif %}
+
+      <div class="nav-group" style="margin-top:8px">Export</div>
+      <a href="{{ url_for('export_csv') }}" class="nav-item">
+        <i class="mdi mdi-file-delimited-outline"></i> Export CSV
+      </a>
+      <a href="{{ url_for('export_excel') }}" class="nav-item">
+        <i class="mdi mdi-microsoft-excel"></i> Export Excel
+      </a>
+      <a href="{{ url_for('export_pdf_all') }}" class="nav-item">
+        <i class="mdi mdi-file-pdf-box"></i> Export PDF (All)
+      </a>
+    {% endif %}
+  </nav>
+
+  <div style="padding:12px 16px;border-top:1px solid rgba(255,255,255,.05)">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="avatar" style="width:30px;height:30px;font-size:.7rem">{{ session.get('username','?')[0].upper() }}</div>
+        <div>
+          <div style="font-size:.78rem;font-weight:600;color:#e2e8f0">{{ session.get('username','Guest') }}</div>
+          <div style="font-size:.65rem;color:#475569;text-transform:capitalize">{{ session.get('role','—') }}</div>
+        </div>
+      </div>
+      <a href="{{ url_for('logout') }}" title="Logout" style="color:#475569;font-size:1rem;transition:color .15s" onmouseover="this.style.color='#fb7185'" onmouseout="this.style.color='#475569'">
+        <i class="mdi mdi-logout"></i>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div>
+      <div style="font-size:1rem;font-weight:700;color:#f1f5f9">{% block page_title %}{% endblock %}</div>
+      <div style="font-size:.75rem;color:#475569">{% block page_sub %}{% endblock %}</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      {% block topbar_actions %}{% endblock %}
+    </div>
+  </div>
+
+  <!-- Flash -->
+  <div style="padding:16px 28px 0">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash-{{ cat }} fade-up">
+          <i class="mdi {% if cat=='success' %}mdi-check-circle{% else %}mdi-alert-circle{% endif %}" style="font-size:1.1rem"></i>
+          <span>{{ msg }}</span>
+        </div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  <!-- Content -->
+  <div class="page-content">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+</body>
+</html>

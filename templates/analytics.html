@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Analytics – PlaceTrack{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block page_sub %}Deep insights into placement data{% endblock %}
+
+{% block content %}
+
+<!-- Branch-wise table -->
+<div class="glass-md card fade-up" style="border-radius:18px;margin-bottom:22px">
+  <div style="padding:16px 22px;border-bottom:1px solid rgba(255,255,255,.06)">
+    <div style="font-size:.82rem;font-weight:700;color:#e2e8f0">Branch-wise Placement Statistics</div>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Branch</th><th>Total</th><th>Placed</th><th>Placement %</th><th>Avg Package</th><th>Max Package</th><th>Progress</th></tr></thead>
+      <tbody>
+        {% for b in branch_stats %}
+        {% set pct = ((b['placed']/b['total'])*100)|round(1) if b['total'] else 0 %}
+        <tr>
+          <td style="font-weight:700;color:#e2e8f0">{{ b['branch'] }}</td>
+          <td style="color:#94a3b8">{{ b['total'] }}</td>
+          <td style="color:#34d399;font-weight:700">{{ b['placed'] }}</td>
+          <td style="font-weight:700;color:{% if pct>=70 %}#34d399{% elif pct>=40 %}#fbbf24{% else %}#fb7185{% endif %}">{{ pct }}%</td>
+          <td class="mono" style="color:#a78bfa">{% if b['avg_pkg'] %}{{ b['avg_pkg'] }} LPA{% else %}—{% endif %}</td>
+          <td class="mono" style="color:#60a5fa">{% if b['max_pkg'] %}{{ b['max_pkg'] }} LPA{% else %}—{% endif %}</td>
+          <td style="min-width:100px">
+            <div class="progress-bar"><div class="progress-fill" style="width:{{ pct }}%"></div></div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:30px;color:#334155">No data available</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px">
+
+  <div class="glass-md fade-up" style="border-radius:18px;padding:22px">
+    <div class="section-title">CGPA Distribution vs Placement</div>
+    <canvas id="cgpaChart" style="max-height:220px"></canvas>
+  </div>
+
+  <div class="glass-md fade-up" style="border-radius:18px;padding:22px">
+    <div class="section-title">Package Distribution</div>
+    <canvas id="pkgChart" style="max-height:220px"></canvas>
+  </div>
+
+</div>
+
+<!-- Company stats -->
+<div class="glass-md card fade-up" style="border-radius:18px;margin-bottom:22px">
+  <div style="padding:16px 22px;border-bottom:1px solid rgba(255,255,255,.06)">
+    <div style="font-size:.82rem;font-weight:700;color:#e2e8f0">Top Hiring Companies</div>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Company</th><th>Students Hired</th><th>Avg Package</th><th>Max Package</th><th>Hiring Rate</th></tr></thead>
+    <tbody>
+      {% for c in company_stats %}
+      <tr>
+        <td style="font-weight:700;color:#e2e8f0">{{ c['company'] }}</td>
+        <td style="color:#34d399;font-weight:700">{{ c['hired'] }}</td>
+        <td class="mono" style="color:#a78bfa">{% if c['avg_pkg'] %}{{ c['avg_pkg'] }} LPA{% else %}—{% endif %}</td>
+        <td class="mono" style="color:#60a5fa">{% if c['max_pkg'] %}{{ c['max_pkg'] }} LPA{% else %}—{% endif %}</td>
+        <td>
+          <div class="progress-bar" style="width:100px"><div class="progress-fill" style="width:{{ [c['hired']*10, 100]|min }}%"></div></div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:28px;color:#334155">No placement data yet</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Monthly trend -->
+{% if monthly %}
+<div class="glass-md fade-up" style="border-radius:18px;padding:22px">
+  <div class="section-title">Monthly Registration & Placement Trend</div>
+  <canvas id="trendChart" style="max-height:200px"></canvas>
+</div>
+{% endif %}
+
+<script>
+const cOpts = {scales:{x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#64748b',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#64748b',font:{size:11}}}},plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}}};
+
+// CGPA chart
+new Chart(document.getElementById('cgpaChart'),{
+  type:'bar',
+  data:{
+    labels:[{% for c in cgpa_dist %}'{{ c["range"] }}',{% endfor %}],
+    datasets:[
+      {label:'Total',data:[{% for c in cgpa_dist %}{{ c['cnt'] }},{% endfor %}],backgroundColor:'rgba(99,102,241,.4)',borderColor:'#6366f1',borderWidth:2,borderRadius:5},
+      {label:'Placed',data:[{% for c in cgpa_dist %}{{ c['placed'] }},{% endfor %}],backgroundColor:'rgba(52,211,153,.4)',borderColor:'#34d399',borderWidth:2,borderRadius:5}
+    ]
+  },
+  options:{...cOpts,animation:{duration:700}}
+});
+
+// Package dist
+new Chart(document.getElementById('pkgChart'),{
+  type:'pie',
+  data:{
+    labels:[{% for p in pkg_dist %}'{{ p["range"] }}',{% endfor %}],
+    datasets:[{data:[{% for p in pkg_dist %}{{ p['cnt'] }},{% endfor %}],backgroundColor:['#818cf8','#34d399','#fbbf24','#60a5fa','#f472b6'],borderWidth:0,hoverOffset:6}]
+  },
+  options:{plugins:{legend:{position:'right',labels:{color:'#64748b',font:{size:11},boxWidth:12}}},animation:{duration:700}}
+});
+
+{% if monthly %}
+// Trend chart
+new Chart(document.getElementById('trendChart'),{
+  type:'line',
+  data:{
+    labels:[{% for m in monthly %}'{{ m["month"] }}',{% endfor %}],
+    datasets:[
+      {label:'Registered',data:[{% for m in monthly %}{{ m['registered'] }},{% endfor %}],borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,.1)',tension:.4,fill:true,pointBackgroundColor:'#6366f1'},
+      {label:'Placed',data:[{% for m in monthly %}{{ m['placed'] }},{% endfor %}],borderColor:'#34d399',backgroundColor:'rgba(52,211,153,.1)',tension:.4,fill:true,pointBackgroundColor:'#34d399'}
+    ]
+  },
+  options:{...cOpts,animation:{duration:700}}
+});
+{% endif %}
+</script>
+{% endblock %}

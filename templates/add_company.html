@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Add Company – PlaceTrack{% endblock %}
+{% block page_title %}Add Company{% endblock %}
+{% block page_sub %}Register a new recruiting company{% endblock %}
+
+{% block content %}
+<div style="max-width:620px;margin:0 auto">
+<form method="POST" class="glass-md fade-up" style="border-radius:18px;overflow:hidden">
+  <div style="padding:20px 26px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:14px">
+    <div style="width:42px;height:42px;border-radius:14px;background:rgba(99,102,241,.2);display:flex;align-items:center;justify-content:center">
+      <i class="mdi mdi-office-building-plus" style="color:#818cf8;font-size:1.3rem"></i>
+    </div>
+    <div style="font-weight:700;color:#e2e8f0">New Company</div>
+  </div>
+
+  <div style="padding:26px;display:flex;flex-direction:column;gap:16px">
+    <div class="form-grid form-grid-2">
+      <div><label class="label">Company Name *</label><input name="name" required placeholder="Google, TCS…" class="input"/></div>
+      <div>
+        <label class="label">Type *</label>
+        <select name="type" required class="input">
+          <option value="" disabled selected>Select Type</option>
+          {% for t in ['MNC','Product','Service','Startup','PSU','Core'] %}<option>{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label class="label">Website</label><input name="website" type="url" placeholder="https://company.com" class="input"/></div>
+      <div><label class="label">Contact Email</label><input name="contact_email" type="email" placeholder="hr@company.com" class="input"/></div>
+      <div><label class="label">Minimum CGPA</label><input name="min_cgpa" type="number" step="0.1" min="0" max="10" value="6.0" class="input mono"/></div>
+      <div><label class="label">Eligible Branches <span style="color:#334155">(comma-sep or All)</span></label><input name="branches" placeholder="CSE, ECE, IT" class="input"/></div>
+    </div>
+    <div><label class="label">Description</label><textarea name="description" class="input" style="min-height:90px" placeholder="About the company, roles offered…"></textarea></div>
+  </div>
+
+  <div style="padding:18px 26px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:10px">
+    <button type="submit" class="btn btn-primary"><i class="mdi mdi-content-save-outline"></i> Save Company</button>
+    <a href="{{ url_for('companies') }}" class="btn btn-ghost"><i class="mdi mdi-arrow-left"></i> Cancel</a>
+  </div>
+</form>
+</div>
+{% endblock %}

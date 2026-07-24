@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – PlaceTrack{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}Overview of campus placement activity{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('add_student') }}" class="btn btn-primary btn-sm"><i class="mdi mdi-plus"></i> Add Student</a>
+{% endblock %}
+
+{% block content %}
+<!-- STATS ROW -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+
+  {% macro stat(icon, label, val, color, sub='') %}
+  <div class="glass-md stat-card fade-up" style="border-radius:16px;padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div style="width:40px;height:40px;border-radius:12px;background:{{ color }}22;display:flex;align-items:center;justify-content:center">
+        <i class="mdi {{ icon }}" style="color:{{ color }};font-size:1.3rem"></i>
+      </div>
+      {% if sub %}<div style="font-size:.7rem;color:#475569;font-weight:600;text-transform:uppercase;letter-spacing:.05em">{{ sub }}</div>{% endif %}
+    </div>
+    <div style="font-size:2rem;font-weight:800;color:#f1f5f9;line-height:1">{{ val }}</div>
+    <div style="font-size:.78rem;color:#64748b;margin-top:4px">{{ label }}</div>
+  </div>
+  {% endmacro %}
+
+  {{ stat('mdi-account-group-outline', 'Total Students', total, '#818cf8') }}
+  {{ stat('mdi-briefcase-check-outline', 'Placed', placed, '#34d399', sub=placement_pct|string+'%') }}
+  {{ stat('mdi-clock-outline', 'Pending', pending, '#fbbf24') }}
+  {{ stat('mdi-currency-inr', 'Avg Package', avg_pkg|string+' LPA', '#a78bfa') }}
+
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px">
+  {{ stat('mdi-office-building-outline', 'Companies', companies, '#60a5fa') }}
+  {{ stat('mdi-calendar-check-outline', 'Total Drives', drives, '#f472b6') }}
+  {{ stat('mdi-calendar-clock-outline', 'Upcoming Drives', upcoming, '#fb923c') }}
+</div>
+
+<!-- Placement Progress -->
+<div class="glass-md fade-up" style="border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;align-items:center;gap:20px">
+  <div style="flex:1">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+      <span style="font-size:.82rem;font-weight:600;color:#94a3b8">Overall Placement Progress</span>
+      <span style="font-size:.82rem;font-weight:700;color:#34d399">{{ placement_pct }}%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:{{ placement_pct }}%"></div></div>
+  </div>
+  <div style="font-size:1.6rem;font-weight:800;color:#34d399">{{ placed }}<span style="font-size:.9rem;color:#475569">/{{ total }}</span></div>
+</div>
+
+<!-- CHARTS ROW -->
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-bottom:24px">
+
+  <!-- Branch-wise chart -->
+  <div class="glass-md fade-up" style="border-radius:16px;padding:22px">
+    <div class="section-title">Branch-wise Placement</div>
+    <canvas id="branchChart" style="max-height:220px"></canvas>
+  </div>
+
+  <!-- Company hires -->
+  <div class="glass-md fade-up" style="border-radius:16px;padding:22px">
+    <div class="section-title">Top Hiring Companies</div>
+    <canvas id="companyChart" style="max-height:220px"></canvas>
+  </div>
+
+</div>
+
+<!-- BOTTOM ROW: Recent Students + Upcoming Drives -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+  <!-- Recent Students with search -->
+  <div class="glass-md card fade-up">
+    <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="font-size:.82rem;font-weight:700;color:#e2e8f0">Students</div>
+        <a href="{{ url_for('students') }}" class="btn btn-ghost btn-sm">View All</a>
+      </div>
+      <!-- Search bar -->
+      <div style="position:relative">
+        <i class="mdi mdi-magnify" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#475569;pointer-events:none"></i>
+        <input type="text" id="dashSearch" placeholder="Search by name, roll no, branch…"
+               class="input" style="padding-left:32px;font-size:.78rem"
+               oninput="dashFilter(this.value)"/>
+      </div>
+    </div>
+    <div id="studentList" style="max-height:320px;overflow-y:auto">
+      {% for s in recent %}
+      <div class="dash-student-row" style="display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid rgba(255,255,255,.03)"
+           data-name="{{ s['name']|lower }}" data-roll="{{ s['roll_no']|lower }}" data-branch="{{ s['branch']|lower }}" data-status="{{ s['status']|lower }}">
+        <div class="avatar">{{ s['name'][0].upper() }}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:.84rem;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s['name'] }}</div>
+          <div style="font-size:.72rem;color:#475569" class="mono">{{ s['roll_no'] }} · {{ s['branch'] }}</div>
+        </div>
+        <span class="badge badge-{{ s['status']|lower }}">{{ s['status'] }}</span>
+      </div>
+      {% else %}
+      <div style="padding:28px;text-align:center;color:#334155;font-size:.82rem">No students yet</div>
+      {% endfor %}
+    </div>
+    <div id="dashNoResult" style="display:none;padding:24px;text-align:center;color:#334155;font-size:.82rem">
+      <i class="mdi mdi-account-search" style="font-size:1.5rem;display:block;margin-bottom:6px"></i>
+      No students match your search
+    </div>
+  </div>
+
+  <!-- Upcoming Drives -->
+  <div class="glass-md card fade-up">
+    <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between">
+      <div style="font-size:.82rem;font-weight:700;color:#e2e8f0">Upcoming Drives</div>
+      <a href="{{ url_for('drives') }}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    <div style="padding:4px 0">
+      {% for d in up_drives %}
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.03)">
+        <div style="width:38px;height:38px;border-radius:10px;background:rgba(99,102,241,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="mdi mdi-calendar-check" style="color:#818cf8;font-size:1.1rem"></i>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:.84rem;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ d['company_name'] }}</div>
+          <div style="font-size:.72rem;color:#475569">{{ d['title'] }} · {{ d['drive_date'] }}</div>
+        </div>
+        <span class="badge badge-upcoming">{{ d['drive_date'] }}</span>
+      </div>
+      {% else %}
+      <div style="padding:28px;text-align:center;color:#334155;font-size:.82rem">No upcoming drives</div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<script>
+const chartDefaults = {
+  plugins:{legend:{display:false}},
+  scales:{x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#64748b',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#64748b',font:{size:11}}}},
+  animation:{duration:700}
+};
+
+// Branch Chart
+const branchLabels = [{% for b in branch_data %}'{{ b["branch"] }}',{% endfor %}];
+const branchVals   = [{% for b in branch_data %}{{ b["cnt"] }},{% endfor %}];
+new Chart(document.getElementById('branchChart'), {
+  type:'bar',
+  data:{labels:branchLabels,datasets:[{data:branchVals,backgroundColor:'rgba(99,102,241,.55)',borderColor:'#6366f1',borderWidth:2,borderRadius:6,hoverBackgroundColor:'rgba(99,102,241,.8)'}]},
+  options:{...chartDefaults,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.y} placed`}}}}
+});
+
+// Company Chart
+const coLabels = [{% for c in company_data %}'{{ c["company"] }}',{% endfor %}];
+const coVals   = [{% for c in company_data %}{{ c["cnt"] }},{% endfor %}];
+const palette  = ['#818cf8','#34d399','#fbbf24','#60a5fa','#f472b6','#fb923c','#a78bfa','#2dd4bf'];
+new Chart(document.getElementById('companyChart'), {
+  type:'doughnut',
+  data:{labels:coLabels,datasets:[{data:coVals,backgroundColor:palette,borderWidth:0,hoverOffset:6}]},
+  options:{plugins:{legend:{display:true,position:'right',labels:{color:'#64748b',font:{size:11},boxWidth:12}}},animation:{duration:700},cutout:'62%'}
+});
+// Dashboard student search
+function dashFilter(q) {
+  const rows = document.querySelectorAll('.dash-student-row');
+  const noResult = document.getElementById('dashNoResult');
+  const term = q.trim().toLowerCase();
+  let visible = 0;
+  rows.forEach(row => {
+    const match = !term ||
+      row.dataset.name.includes(term) ||
+      row.dataset.roll.includes(term) ||
+      row.dataset.branch.includes(term) ||
+      row.dataset.status.includes(term);
+    row.style.display = match ? 'flex' : 'none';
+    if (match) visible++;
+  });
+  noResult.style.display = visible === 0 && term ? 'block' : 'none';
+}
+</script>
+{% endblock %}

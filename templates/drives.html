@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Drives – PlaceTrack{% endblock %}
+{% block page_title %}Placement Drives{% endblock %}
+{% block page_sub %}Manage all scheduled drives{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('add_drive') }}" class="btn btn-primary btn-sm"><i class="mdi mdi-plus"></i> Add Drive</a>
+{% endblock %}
+
+{% block content %}
+<div class="glass-md card fade-up" style="border-radius:18px">
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Company</th><th>Drive Title</th><th>Date</th><th>Venue</th>
+          <th>Package</th><th>Registered</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in drives %}
+        <tr>
+          <td>
+            <div style="font-weight:600;color:#e2e8f0;font-size:.84rem">{{ d['company_name'] }}</div>
+          </td>
+          <td style="font-size:.82rem;color:#94a3b8">{{ d['title'] }}</td>
+          <td style="font-size:.78rem;color:#60a5fa" class="mono">{{ d['drive_date'] }}</td>
+          <td style="font-size:.78rem;color:#64748b">{{ d['venue'] or '—' }}</td>
+          <td style="font-size:.78rem;color:#34d399" class="mono">{% if d['package_offered'] %}{{ d['package_offered'] }} LPA{% else %}—{% endif %}</td>
+          <td>
+            <span style="background:rgba(99,102,241,.15);color:#818cf8;padding:3px 10px;border-radius:6px;font-size:.76rem;font-weight:600">
+              {{ d['reg_count'] }}
+            </span>
+          </td>
+          <td><span class="badge badge-{{ d['status']|lower }}">{{ d['status'] }}</span></td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <a href="{{ url_for('view_drive', did=d['id']) }}" class="btn btn-ghost btn-sm" style="padding:5px 8px" title="View"><i class="mdi mdi-eye-outline"></i></a>
+              <a href="{{ url_for('edit_drive', did=d['id']) }}" class="btn btn-ghost btn-sm" style="padding:5px 8px" title="Edit"><i class="mdi mdi-pencil-outline"></i></a>
+              {% if session.get('role') in ('admin','tpo') %}
+              <form method="POST" action="{{ url_for('delete_drive', did=d['id']) }}" onsubmit="return confirm('Delete this drive?')">
+                <button type="submit" class="btn btn-danger btn-sm" style="padding:5px 8px"><i class="mdi mdi-trash-can-outline"></i></button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;padding:40px;color:#334155">
+          <i class="mdi mdi-calendar-blank" style="font-size:2rem;display:block;margin-bottom:8px"></i>
+          No drives yet. <a href="{{ url_for('add_drive') }}" style="color:#818cf8">Schedule one?</a>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

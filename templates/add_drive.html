@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Add Drive – PlaceTrack{% endblock %}
+{% block page_title %}Schedule Drive{% endblock %}
+{% block page_sub %}Create a new placement drive event{% endblock %}
+
+{% block content %}
+<div style="max-width:620px;margin:0 auto">
+<form method="POST" class="glass-md fade-up" style="border-radius:18px;overflow:hidden">
+  <div style="padding:20px 26px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:14px">
+    <div style="width:42px;height:42px;border-radius:14px;background:rgba(99,102,241,.2);display:flex;align-items:center;justify-content:center">
+      <i class="mdi mdi-calendar-plus" style="color:#818cf8;font-size:1.3rem"></i>
+    </div>
+    <div>
+      <div style="font-weight:700;color:#e2e8f0">New Placement Drive</div>
+      <div style="font-size:.74rem;color:#475569">Eligible students will be notified by email</div>
+    </div>
+  </div>
+
+  <div style="padding:26px;display:flex;flex-direction:column;gap:16px">
+    <div class="form-grid form-grid-2">
+      <div>
+        <label class="label">Company *</label>
+        <select name="company_id" required class="input">
+          <option value="" disabled selected>Select Company</option>
+          {% for c in companies %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label class="label">Drive Title *</label><input name="title" required placeholder="Campus Hiring 2025" class="input"/></div>
+      <div><label class="label">Drive Date *</label><input name="drive_date" type="date" required class="input mono"/></div>
+      <div><label class="label">Venue</label><input name="venue" placeholder="Auditorium Hall A" class="input"/></div>
+      <div><label class="label">Package Offered (LPA)</label><input name="package_offered" type="number" step="0.01" min="0" class="input mono"/></div>
+      <div>
+        <label class="label">Status</label>
+        <select name="status" class="input">
+          {% for s in ['Upcoming','Completed','Cancelled'] %}<option>{{ s }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div><label class="label">Roles Offered</label><input name="roles" placeholder="Software Engineer, Data Analyst…" class="input"/></div>
+    <div><label class="label">Description / Instructions</label><textarea name="description" class="input" style="min-height:80px" placeholder="Any additional info for students…"></textarea></div>
+  </div>
+
+  <div style="padding:18px 26px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:10px">
+    <button type="submit" class="btn btn-primary"><i class="mdi mdi-calendar-check"></i> Schedule Drive</button>
+    <a href="{{ url_for('drives') }}" class="btn btn-ghost"><i class="mdi mdi-arrow-left"></i> Cancel</a>
+  </div>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Students – PlaceTrack{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_sub %}{{ total_rows }} records · Page {{ page }} of {{ total_pages }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('export_csv') }}" class="btn btn-ghost btn-sm"><i class="mdi mdi-file-delimited-outline"></i> CSV</a>
+  <a href="{{ url_for('export_excel') }}" class="btn btn-ghost btn-sm"><i class="mdi mdi-microsoft-excel"></i> Excel</a>
+  <a href="{{ url_for('add_student') }}" class="btn btn-primary btn-sm"><i class="mdi mdi-plus"></i> Add Student</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- FILTERS -->
+<form method="GET" class="glass-md fade-up" style="border-radius:14px;padding:16px 20px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+  <div style="flex:1;min-width:180px">
+    <label class="label">Search</label>
+    <div style="position:relative">
+      <i class="mdi mdi-magnify" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#475569"></i>
+      <input name="search" value="{{ search }}" placeholder="Name, Roll No, Company…" class="input" style="padding-left:34px"/>
+    </div>
+  </div>
+  <div style="min-width:130px">
+    <label class="label">Branch</label>
+    <select name="branch" class="input">
+      <option value="">All Branches</option>
+      {% for b in ['CSE','ECE','ME','CE','EEE','IT','AIDS','AIML'] %}
+        <option value="{{ b }}" {% if branch==b %}selected{% endif %}>{{ b }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width:120px">
+    <label class="label">Status</label>
+    <select name="status" class="input">
+      <option value="">All</option>
+      {% for s in ['Placed','Pending','Rejected'] %}
+        <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width:120px">
+    <label class="label">Sort By</label>
+    <select name="sort" class="input">
+      {% for col,lbl in [('name','Name'),('cgpa','CGPA'),('branch','Branch'),('status','Status'),('created_at','Date Added')] %}
+        <option value="{{ col }}" {% if sort==col %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width:100px">
+    <label class="label">Order</label>
+    <select name="order" class="input">
+      <option value="asc" {% if order=='asc' %}selected{% endif %}>Ascending</option>
+      <option value="desc" {% if order=='desc' %}selected{% endif %}>Descending</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm"><i class="mdi mdi-filter-outline"></i> Filter</button>
+  <a href="{{ url_for('students') }}" class="btn btn-ghost btn-sm"><i class="mdi mdi-refresh"></i> Reset</a>
+</form>
+
+<!-- TABLE -->
+<div class="glass-md card fade-up">
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>#</th><th>Student</th><th>Roll No</th><th>Branch</th><th>CGPA</th>
+          <th>Company</th><th>Package</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td style="color:#475569;font-size:.72rem" class="mono">{{ loop.index + (page-1)*10 }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar">{{ s['name'][0].upper() }}</div>
+              <div>
+                <div style="font-weight:600;color:#e2e8f0;font-size:.84rem">{{ s['name'] }}</div>
+                <div style="font-size:.72rem;color:#475569">{{ s['email'] }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="mono" style="font-size:.78rem;color:#64748b">{{ s['roll_no'] }}</td>
+          <td><span style="background:rgba(255,255,255,.05);padding:2px 9px;border-radius:6px;font-size:.75rem;color:#94a3b8">{{ s['branch'] }}</span></td>
+          <td style="font-weight:700;font-size:.88rem;color:{% if s['cgpa']>=8 %}#34d399{% elif s['cgpa']>=6 %}#fbbf24{% else %}#fb7185{% endif %}">{{ s['cgpa'] }}</td>
+          <td style="font-size:.82rem;color:#94a3b8">{{ s['company'] or '—' }}</td>
+          <td class="mono" style="font-size:.78rem;color:#94a3b8">{% if s['package'] %}{{ s['package'] }} LPA{% else %}—{% endif %}</td>
+          <td><span class="badge badge-{{ s['status']|lower }}">{{ s['status'] }}</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px">
+              <a href="{{ url_for('view_student', sid=s['id']) }}" class="btn btn-ghost btn-sm" style="padding:5px 8px" title="View"><i class="mdi mdi-eye-outline"></i></a>
+              <a href="{{ url_for('edit_student', sid=s['id']) }}" class="btn btn-ghost btn-sm" style="padding:5px 8px" title="Edit"><i class="mdi mdi-pencil-outline"></i></a>
+              <a href="{{ url_for('export_pdf', sid=s['id']) }}" class="btn btn-ghost btn-sm" style="padding:5px 8px" title="PDF"><i class="mdi mdi-file-pdf-box" style="color:#fb7185"></i></a>
+              {% if session.get('role') in ('admin','tpo') %}
+              <form method="POST" action="{{ url_for('delete_student', sid=s['id']) }}" onsubmit="return confirm('Delete {{ s['name']|replace("'","\'") }}?')">
+                <button type="submit" class="btn btn-danger btn-sm" style="padding:5px 8px" title="Delete"><i class="mdi mdi-trash-can-outline"></i></button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" style="text-align:center;padding:40px;color:#334155">
+          <i class="mdi mdi-account-search" style="font-size:2rem;display:block;margin-bottom:8px"></i>
+          No students found. <a href="{{ url_for('add_student') }}" style="color:#818cf8">Add one?</a>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if total_pages > 1 %}
+  <div style="padding:14px 20px;border-top:1px solid rgba(255,255,255,.05);display:flex;align-items:center;justify-content:space-between">
+    <span style="font-size:.78rem;color:#475569">Showing {{ ((page-1)*10)+1 }}–{{ [page*10, total_rows]|min }} of {{ total_rows }}</span>
+    <div style="display:flex;gap:6px">
+      {% if page > 1 %}
+        <a href="?page={{ page-1 }}&search={{ search }}&branch={{ branch }}&status={{ status }}&sort={{ sort }}&order={{ order }}" class="btn btn-ghost btn-sm"><i class="mdi mdi-chevron-left"></i></a>
+      {% endif %}
+      {% for p in range(1, total_pages+1) %}
+        {% if p == page %}
+          <span class="btn btn-primary btn-sm">{{ p }}</span>
+        {% elif p <= 3 or p >= total_pages-1 or (p >= page-1 and p <= page+1) %}
+          <a href="?page={{ p }}&search={{ search }}&branch={{ branch }}&status={{ status }}&sort={{ sort }}&order={{ order }}" class="btn btn-ghost btn-sm">{{ p }}</a>
+        {% elif p == 4 and page > 5 %}
+          <span style="padding:5px 8px;color:#475569">…</span>
+        {% endif %}
+      {% endfor %}
+      {% if page < total_pages %}
+        <a href="?page={{ page+1 }}&search={{ search }}&branch={{ branch }}&status={{ status }}&sort={{ sort }}&order={{ order }}" class="btn btn-ghost btn-sm"><i class="mdi mdi-chevron-right"></i></a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

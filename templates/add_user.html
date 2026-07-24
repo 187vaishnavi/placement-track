@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Add User – PlaceTrack{% endblock %}
+{% block page_title %}Add User{% endblock %}
+{% block page_sub %}Create a new system account{% endblock %}
+
+{% block content %}
+<div style="max-width:540px;margin:0 auto">
+<form method="POST" class="glass-md fade-up" style="border-radius:18px;overflow:hidden" id="addUserForm">
+  <div style="padding:20px 26px;border-bottom:1px solid rgba(255,255,255,.06)">
+    <div style="font-weight:700;color:#e2e8f0">New User Account</div>
+    <div style="font-size:.74rem;color:#475569;margin-top:2px">User can login immediately after creation</div>
+  </div>
+
+  <div style="padding:26px;display:flex;flex-direction:column;gap:16px">
+
+    <div>
+      <label class="label">Username *</label>
+      <input name="username" required placeholder="e.g. arjun_22cs001" class="input mono"/>
+    </div>
+
+    <div>
+      <label class="label">Password *</label>
+      <input name="password" type="password" required placeholder="Min 6 characters" class="input"/>
+    </div>
+
+    <div>
+      <label class="label">Email</label>
+      <input name="email" type="email" placeholder="user@college.edu" class="input"/>
+    </div>
+
+    <div>
+      <label class="label">Role *</label>
+      <select name="role" required class="input" id="roleSelect" onchange="toggleStudentLink()">
+        <option value="admin">Admin — Full Access</option>
+        <option value="tpo">TPO — Manage Placements</option>
+        <option value="student">Student — View Own Profile Only</option>
+      </select>
+    </div>
+
+    <!-- Student search + link — only shown when role = student -->
+    <div id="studentLinkWrap" style="display:none">
+      <label class="label">Link to Student Record *</label>
+
+      <!-- Search input -->
+      <div style="position:relative;margin-bottom:8px">
+        <i class="mdi mdi-magnify" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#475569;pointer-events:none"></i>
+        <input type="text" id="studentSearch" placeholder="Search by name or roll number…"
+               class="input" style="padding-left:34px"
+               oninput="filterStudents(this.value)"
+               autocomplete="off"/>
+      </div>
+
+      <!-- Hidden actual select (submitted with form) -->
+      <input type="hidden" name="student_id" id="studentIdHidden"/>
+
+      <!-- Dropdown results list -->
+      <div id="studentDropdown" style="
+        background:#0d1117;
+        border:1px solid rgba(255,255,255,.1);
+        border-radius:10px;
+        max-height:220px;
+        overflow-y:auto;
+        display:none;
+      ">
+        {% for s in students %}
+        <div class="student-option"
+             data-id="{{ s['id'] }}"
+             data-name="{{ s['name'] }}"
+             data-roll="{{ s['roll_no'] }}"
+             data-branch="{{ s['branch'] }}"
+             onclick="selectStudent(this)"
+             style="
+               padding:10px 14px;
+               cursor:pointer;
+               border-bottom:1px solid rgba(255,255,255,.04);
+               transition:background .15s;
+             "
+             onmouseover="this.style.background='rgba(99,102,241,.12)'"
+             onmouseout="this.style.background='transparent'">
+          <div style="font-weight:600;color:#e2e8f0;font-size:.84rem">{{ s['name'] }}</div>
+          <div style="font-size:.72rem;color:#475569;font-family:monospace">{{ s['roll_no'] }} &middot; {{ s['branch'] }}</div>
+        </div>
+        {% else %}
+        <div style="padding:16px;text-align:center;color:#334155;font-size:.82rem">No students found</div>
+        {% endfor %}
+      </div>
+
+      <!-- Selected student chip -->
+      <div id="selectedChip" style="display:none;margin-top:8px;padding:10px 14px;
+           background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);
+           border-radius:10px;display:none;align-items:center;justify-content:space-between">
+        <div>
+          <div id="chipName" style="font-weight:600;color:#a5b4fc;font-size:.85rem"></div>
+          <div id="chipRoll" style="font-size:.72rem;color:#64748b;font-family:monospace"></div>
+        </div>
+        <button type="button" onclick="clearStudent()"
+                style="background:none;border:none;color:#475569;cursor:pointer;font-size:1.1rem;padding:2px 6px"
+                title="Clear selection">
+          <i class="mdi mdi-close-circle-outline"></i>
+        </button>
+      </div>
+
+      <div style="margin-top:8px;padding:9px 12px;background:rgba(99,102,241,.06);border-radius:8px;font-size:.74rem;color:#64748b;border:1px solid rgba(99,102,241,.12)">
+        <i class="mdi mdi-information-outline" style="color:#818cf8"></i>
+        The linked student will only see their own profile, placement status, and eligible drives.
+      </div>
+    </div>
+
+  </div>
+
+  <div style="padding:18px 26px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:10px">
+    <button type="submit" class="btn btn-primary" onclick="return validateForm()">
+      <i class="mdi mdi-account-plus"></i> Create User
+    </button>
+    <a href="{{ url_for('users') }}" class="btn btn-ghost"><i class="mdi mdi-arrow-left"></i> Cancel</a>
+  </div>
+</form>
+</div>
+
+<script>
+// ── All student data baked in from server ──────────────────────────────────
+const ALL_STUDENTS = [
+  {% for s in students %}
+  { id: "{{ s['id'] }}", name: "{{ s['name'] }}", roll: "{{ s['roll_no'] }}", branch: "{{ s['branch'] }}" },
+  {% endfor %}
+];
+
+// ── Show / hide student section based on role ──────────────────────────────
+function toggleStudentLink() {
+  const role = document.getElementById('roleSelect').value;
+  const wrap = document.getElementById('studentLinkWrap');
+  wrap.style.display = role === 'student' ? 'block' : 'none';
+  if (role !== 'student') clearStudent();
+}
+toggleStudentLink();
+
+// ── Live search filter ─────────────────────────────────────────────────────
+function filterStudents(query) {
+  const dropdown = document.getElementById('studentDropdown');
+  const q = query.trim().toLowerCase();
+
+  if (!q) {
+    dropdown.style.display = 'none';
+    return;
+  }
+
+  const filtered = ALL_STUDENTS.filter(s =>
+    s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q)
+  );
+
+  dropdown.innerHTML = '';
+  if (filtered.length === 0) {
+    dropdown.innerHTML = '<div style="padding:14px;text-align:center;color:#334155;font-size:.82rem">No students match your search</div>';
+  } else {
+    filtered.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'student-option';
+      div.dataset.id     = s.id;
+      div.dataset.name   = s.name;
+      div.dataset.roll   = s.roll;
+      div.dataset.branch = s.branch;
+      div.onclick = function() { selectStudent(this); };
+      div.style.cssText  = 'padding:10px 14px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s';
+      div.onmouseover = function() { this.style.background='rgba(99,102,241,.12)'; };
+      div.onmouseout  = function() { this.style.background='transparent'; };
+      div.innerHTML = `
+        <div style="font-weight:600;color:#e2e8f0;font-size:.84rem">${s.name}</div>
+        <div style="font-size:.72rem;color:#475569;font-family:monospace">${s.roll} &middot; ${s.branch}</div>
+      `;
+      dropdown.appendChild(div);
+    });
+  }
+  dropdown.style.display = 'block';
+}
+
+// ── User picks a student from the list ────────────────────────────────────
+function selectStudent(el) {
+  const id     = el.dataset.id;
+  const name   = el.dataset.name;
+  const roll   = el.dataset.roll;
+  const branch = el.dataset.branch;
+
+  // Set hidden input (submitted with form)
+  document.getElementById('studentIdHidden').value = id;
+
+  // Show chip
+  document.getElementById('chipName').textContent = name;
+  document.getElementById('chipRoll').textContent  = `${roll} · ${branch}`;
+  const chip = document.getElementById('selectedChip');
+  chip.style.display = 'flex';
+
+  // Clear & hide search
+  document.getElementById('studentSearch').value = '';
+  document.getElementById('studentDropdown').style.display = 'none';
+}
+
+// ── Clear selection ────────────────────────────────────────────────────────
+function clearStudent() {
+  document.getElementById('studentIdHidden').value = '';
+  document.getElementById('studentSearch').value   = '';
+  document.getElementById('studentDropdown').style.display = 'none';
+  document.getElementById('selectedChip').style.display    = 'none';
+}
+
+// ── Close dropdown when clicking outside ──────────────────────────────────
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('studentLinkWrap');
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById('studentDropdown').style.display = 'none';
+  }
+});
+
+// ── Validate student is selected when role=student ────────────────────────
+function validateForm() {
+  const role = document.getElementById('roleSelect').value;
+  if (role === 'student' && !document.getElementById('studentIdHidden').value) {
+    alert('Please search and select a student record to link this account to.');
+    document.getElementById('studentSearch').focus();
+    return false;
+  }
+  return true;
+}
+</script>
+{% endblock %}

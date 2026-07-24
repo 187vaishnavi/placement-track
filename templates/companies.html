@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Companies – PlaceTrack{% endblock %}
+{% block page_title %}Companies{% endblock %}
+{% block page_sub %}{{ companies|length }} companies registered{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('add_company') }}" class="btn btn-primary btn-sm"><i class="mdi mdi-plus"></i> Add Company</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px">
+  {% for c in companies %}
+  <div class="glass-md fade-up" style="border-radius:16px;padding:20px;transition:transform .2s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:42px;height:42px;border-radius:12px;background:rgba(99,102,241,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="mdi mdi-office-building" style="color:#818cf8;font-size:1.2rem"></i>
+        </div>
+        <div>
+          <div style="font-weight:700;color:#f1f5f9;font-size:.92rem">{{ c['name'] }}</div>
+          <span style="background:rgba(255,255,255,.06);padding:2px 8px;border-radius:6px;font-size:.68rem;color:#64748b">{{ c['type'] }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <div style="background:rgba(255,255,255,.03);padding:8px;border-radius:8px">
+        <div style="font-size:.65rem;color:#334155;font-weight:600;text-transform:uppercase">Min CGPA</div>
+        <div style="font-size:.88rem;font-weight:700;color:#fbbf24">{{ c['min_cgpa'] }}</div>
+      </div>
+      <div style="background:rgba(255,255,255,.03);padding:8px;border-radius:8px">
+        <div style="font-size:.65rem;color:#334155;font-weight:600;text-transform:uppercase">Branches</div>
+        <div style="font-size:.75rem;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c['branches'] or 'All' }}</div>
+      </div>
+    </div>
+
+    {% if c['description'] %}
+    <div style="font-size:.78rem;color:#475569;line-height:1.5;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ c['description'] }}</div>
+    {% endif %}
+
+    <div style="display:flex;gap:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.05)">
+      <a href="{{ url_for('edit_company', cid=c['id']) }}" class="btn btn-ghost btn-sm" style="flex:1;justify-content:center"><i class="mdi mdi-pencil-outline"></i> Edit</a>
+      {% if c['website'] %}
+      <a href="{{ c['website'] }}" target="_blank" class="btn btn-ghost btn-sm" style="padding:6px 10px" title="Website"><i class="mdi mdi-web" style="color:#60a5fa"></i></a>
+      {% endif %}
+      {% if session.get('role') in ('admin','tpo') %}
+      <form method="POST" action="{{ url_for('delete_company', cid=c['id']) }}" onsubmit="return confirm('Delete {{ c['name']|replace("'","\'") }}?')">
+        <button type="submit" class="btn btn-danger btn-sm" style="padding:6px 10px"><i class="mdi mdi-trash-can-outline"></i></button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div style="grid-column:1/-1;text-align:center;padding:60px;color:#334155">
+    <i class="mdi mdi-office-building-outline" style="font-size:2.5rem;display:block;margin-bottom:10px"></i>
+    No companies yet. <a href="{{ url_for('add_company') }}" style="color:#818cf8">Add one?</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

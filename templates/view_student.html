@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ student['name'] }} – PlaceTrack{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block page_sub %}{{ student['name'] }} · {{ student['roll_no'] }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('export_pdf', sid=student['id']) }}" class="btn btn-ghost btn-sm"><i class="mdi mdi-file-pdf-box" style="color:#fb7185"></i> Download PDF</a>
+  <a href="{{ url_for('edit_student', sid=student['id']) }}" class="btn btn-primary btn-sm"><i class="mdi mdi-pencil-outline"></i> Edit</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:20px;align-items:start">
+
+  <!-- LEFT: Profile card -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="glass-md fade-up" style="border-radius:18px;padding:26px;text-align:center">
+      <div class="avatar" style="width:72px;height:72px;font-size:1.8rem;border-radius:20px;margin:0 auto 14px">{{ student['name'][0].upper() }}</div>
+      <div style="font-size:1.1rem;font-weight:800;color:#f1f5f9">{{ student['name'] }}</div>
+      <div style="font-size:.78rem;color:#475569;margin:4px 0" class="mono">{{ student['roll_no'] }}</div>
+      <span class="badge badge-{{ student['status']|lower }}" style="margin:8px 0 14px;display:inline-flex">{{ student['status'] }}</span>
+
+      <div style="display:flex;justify-content:center;gap:8px;margin-top:6px">
+        <span style="background:rgba(255,255,255,.05);padding:4px 12px;border-radius:8px;font-size:.76rem;color:#94a3b8">{{ student['branch'] }}</span>
+        <span style="background:rgba({% if student['cgpa']>=8 %}52,211,153{% elif student['cgpa']>=6 %}251,191,36{% else %}251,113,133{% endif %},.15);padding:4px 12px;border-radius:8px;font-size:.76rem;font-weight:700;color:{% if student['cgpa']>=8 %}#34d399{% elif student['cgpa']>=6 %}#fbbf24{% else %}#fb7185{% endif %}">{{ student['cgpa'] }} CGPA</span>
+      </div>
+    </div>
+
+    {% macro info_row(icon, label, val, mono=False) %}
+    <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+      <i class="mdi {{ icon }}" style="color:#475569;font-size:1rem;margin-top:2px;width:16px;text-align:center"></i>
+      <div>
+        <div style="font-size:.68rem;color:#334155;font-weight:600;text-transform:uppercase;letter-spacing:.05em">{{ label }}</div>
+        <div style="font-size:.84rem;color:#e2e8f0;margin-top:2px {% if mono %}font-family:monospace{% endif %}">{{ val or '—' }}</div>
+      </div>
+    </div>
+    {% endmacro %}
+
+    <div class="glass-md fade-up" style="border-radius:18px;padding:20px">
+      <div class="section-title">Contact & Placement</div>
+      {{ info_row('mdi-email-outline','Email', student['email']) }}
+      {{ info_row('mdi-phone-outline','Phone', student['phone'], mono=True) }}
+      {{ info_row('mdi-domain','Company', student['company']) }}
+      {{ info_row('mdi-currency-inr','Package', (student['package']|string+' LPA') if student['package'] else None) }}
+      {{ info_row('mdi-calendar-outline','Registered', student['created_at'][:10]) }}
+      {% if student['resume_filename'] %}
+      <div style="margin-top:10px">
+        <a href="{{ url_for('static', filename='uploads/resumes/'+student['resume_filename']) }}" target="_blank" class="btn btn-success" style="width:100%;justify-content:center">
+          <i class="mdi mdi-file-pdf-box"></i> View Resume
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- RIGHT: Details -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    {% if student['skills'] %}
+    <div class="glass-md fade-up" style="border-radius:18px;padding:22px">
+      <div class="section-title">Skills</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        {% for sk in student['skills'].split(',') %}
+          <span style="background:rgba(99,102,241,.15);color:#a5b4fc;padding:4px 12px;border-radius:8px;font-size:.78rem;font-weight:500;border:1px solid rgba(99,102,241,.25)">{{ sk.strip() }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if student['projects'] %}
+    <div class="glass-md fade-up" style="border-radius:18px;padding:22px">
+      <div class="section-title">Projects</div>
+      <div style="font-size:.84rem;color:#94a3b8;line-height:1.7;white-space:pre-line">{{ student['projects'] }}</div>
+    </div>
+    {% endif %}
+
+    {% if student['internships'] %}
+    <div class="glass-md fade-up" style="border-radius:18px;padding:22px">
+      <div class="section-title">Internships</div>
+      <div style="font-size:.84rem;color:#94a3b8;line-height:1.7;white-space:pre-line">{{ student['internships'] }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Drive Registrations -->
+    <div class="glass-md card fade-up" style="border-radius:18px">
+      <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)">
+        <div class="section-title" style="margin:0">Drive Registrations</div>
+      </div>
+      {% if registrations %}
+      <table class="tbl">
+        <thead><tr><th>Company</th><th>Drive</th><th>Round Status</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for r in registrations %}
+          <tr>
+            <td style="font-weight:600;color:#e2e8f0;font-size:.83rem">{{ r['company_name'] }}</td>
+            <td style="font-size:.8rem;color:#94a3b8">{{ r['round_status'] or '—' }}</td>
+            <td><span class="badge badge-upcoming">{{ r['round_status'] or 'Registered' }}</span></td>
+            <td style="font-size:.75rem;color:#475569">{{ r['registered_at'][:10] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:28px;text-align:center;color:#334155;font-size:.82rem">Not registered in any drive yet</div>
+      {% endif %}
+    </div>
+
+    <!-- Action buttons -->
+    <div style="display:flex;gap:10px">
+      <a href="{{ url_for('edit_student', sid=student['id']) }}" class="btn btn-primary" style="flex:1;justify-content:center"><i class="mdi mdi-pencil-outline"></i> Edit</a>
+      {% if session.get('role') in ('admin','tpo') %}
+      <form method="POST" action="{{ url_for('delete_student', sid=student['id']) }}" onsubmit="return confirm('Delete {{ student['name']|replace("'","\'") }}?')">
+        <button type="submit" class="btn btn-danger"><i class="mdi mdi-trash-can-outline"></i> Delete</button>
+      </form>
+      {% endif %}
+      <a href="{{ url_for('students') }}" class="btn btn-ghost"><i class="mdi mdi-arrow-left"></i> Back</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Edit Company – PlaceTrack{% endblock %}
+{% block page_title %}Edit Company{% endblock %}
+{% block page_sub %}Update {{ company['name'] }}'s information{% endblock %}
+
+{% block content %}
+<div style="max-width:620px;margin:0 auto">
+<form method="POST" class="glass-md fade-up" style="border-radius:18px;overflow:hidden">
+  <div style="padding:20px 26px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:14px">
+    <div style="width:42px;height:42px;border-radius:14px;background:rgba(99,102,241,.2);display:flex;align-items:center;justify-content:center">
+      <i class="mdi mdi-office-building-outline" style="color:#818cf8;font-size:1.3rem"></i>
+    </div>
+    <div>
+      <div style="font-weight:700;color:#e2e8f0">{{ company['name'] }}</div>
+      <div style="font-size:.73rem;color:#475569">Edit company details</div>
+    </div>
+  </div>
+
+  <div style="padding:26px;display:flex;flex-direction:column;gap:16px">
+    <div class="form-grid form-grid-2">
+      <div><label class="label">Company Name *</label><input name="name" required value="{{ company['name'] }}" class="input"/></div>
+      <div>
+        <label class="label">Type *</label>
+        <select name="type" required class="input">
+          {% for t in ['MNC','Product','Service','Startup','PSU','Core'] %}
+            <option {% if company['type']==t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div><label class="label">Website</label><input name="website" type="url" value="{{ company['website'] or '' }}" class="input"/></div>
+      <div><label class="label">Contact Email</label><input name="contact_email" type="email" value="{{ company['contact_email'] or '' }}" class="input"/></div>
+      <div><label class="label">Minimum CGPA</label><input name="min_cgpa" type="number" step="0.1" min="0" max="10" value="{{ company['min_cgpa'] }}" class="input mono"/></div>
+      <div><label class="label">Eligible Branches</label><input name="branches" value="{{ company['branches'] or '' }}" class="input"/></div>
+    </div>
+    <div><label class="label">Description</label><textarea name="description" class="input" style="min-height:90px">{{ company['description'] or '' }}</textarea></div>
+  </div>
+
+  <div style="padding:18px 26px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:10px">
+    <button type="submit" class="btn btn-primary"><i class="mdi mdi-content-save-outline"></i> Update Company</button>
+    <a href="{{ url_for('companies') }}" class="btn btn-ghost"><i class="mdi mdi-arrow-left"></i> Cancel</a>
+  </div>
+</form>
+</div>
+{% endblock %}
